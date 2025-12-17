@@ -10,7 +10,7 @@ import { streamManager } from '../stream';
 import { serializeMessage, createRealtimeMessage } from '@/lib/serializers/chat';
 import { updateProject, getProjectById } from '../project';
 import { createMessage } from '../message';
-import { CLAUDE_DEFAULT_MODEL, normalizeClaudeModelId, getClaudeModelDisplayName } from '@/lib/constants/claudeModels';
+import { CLAUDE_DEFAULT_MODEL, normalizeClaudeModelId, getClaudeModelDisplayName, getClaudeMaxOutputTokens } from '@/lib/constants/claudeModels';
 import path from 'path';
 import fs from 'fs/promises';
 import { randomUUID } from 'crypto';
@@ -579,10 +579,15 @@ export async function executeClaude(
   console.log(`[ClaudeService] Instruction: ${instruction.substring(0, 100)}...`);
   console.log(`========================================\n`);
 
+  // Get model-specific max output tokens (16K for Opus/Sonnet, 8K for Haiku)
+  // Can be overridden via environment variable
   const configuredMaxTokens = Number(process.env.CLAUDE_CODE_MAX_OUTPUT_TOKENS);
+  const modelMaxTokens = getClaudeMaxOutputTokens(resolvedModel);
   const maxOutputTokens = Number.isFinite(configuredMaxTokens) && configuredMaxTokens > 0
     ? configuredMaxTokens
-    : 4000;
+    : modelMaxTokens;
+
+  console.log(`[ClaudeService] Max output tokens: ${maxOutputTokens} (model default: ${modelMaxTokens})`);
 
   let hasMarkedTerminalStatus = false;
   let emittedCompletedStatus = false;

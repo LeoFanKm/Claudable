@@ -12,9 +12,25 @@ export interface ClaudeModelDefinition {
   description?: string;
   /** Whether the model can accept images */
   supportsImages?: boolean;
+  /** Context window size in tokens (input + output) */
+  contextWindow: number;
+  /** Maximum output tokens the model can generate */
+  maxOutputTokens: number;
   /** Acceptable alias strings that should resolve to this model id */
   aliases: string[];
 }
+
+/**
+ * Claude model context limits (as of December 2025):
+ * - All Claude 4.x models: 200K token context window
+ * - Opus 4.5/4.1: 16K max output tokens (extendable to 32K)
+ * - Sonnet 4.5: 16K max output tokens (extendable to 32K)
+ * - Haiku 4.5: 8K max output tokens
+ */
+export const CLAUDE_CONTEXT_WINDOW = 200000;
+export const CLAUDE_MAX_OUTPUT_TOKENS_OPUS = 16384;
+export const CLAUDE_MAX_OUTPUT_TOKENS_SONNET = 16384;
+export const CLAUDE_MAX_OUTPUT_TOKENS_HAIKU = 8192;
 
 export const CLAUDE_MODEL_DEFINITIONS: ClaudeModelDefinition[] = [
   {
@@ -22,6 +38,8 @@ export const CLAUDE_MODEL_DEFINITIONS: ClaudeModelDefinition[] = [
     name: 'Claude Opus 4.5',
     description: 'Latest and most capable Opus model with enhanced reasoning and extended thinking',
     supportsImages: true,
+    contextWindow: CLAUDE_CONTEXT_WINDOW,
+    maxOutputTokens: CLAUDE_MAX_OUTPUT_TOKENS_OPUS,
     aliases: [
       'claude-opus-4-5-20251101',
       'claude-opus-4-5',
@@ -38,6 +56,8 @@ export const CLAUDE_MODEL_DEFINITIONS: ClaudeModelDefinition[] = [
     name: 'Claude Opus 4.1',
     description: 'Previous Opus release with strong reasoning skills',
     supportsImages: true,
+    contextWindow: CLAUDE_CONTEXT_WINDOW,
+    maxOutputTokens: CLAUDE_MAX_OUTPUT_TOKENS_OPUS,
     aliases: [
       'claude-opus-4-1-20250805',
       'claude-opus-4-1',
@@ -59,6 +79,8 @@ export const CLAUDE_MODEL_DEFINITIONS: ClaudeModelDefinition[] = [
     name: 'Claude Sonnet 4.5',
     description: 'Balanced Sonnet tier with a large context window',
     supportsImages: true,
+    contextWindow: CLAUDE_CONTEXT_WINDOW,
+    maxOutputTokens: CLAUDE_MAX_OUTPUT_TOKENS_SONNET,
     aliases: [
       'claude-sonnet-4-5-20250929',
       'claude-sonnet-4-5',
@@ -81,6 +103,8 @@ export const CLAUDE_MODEL_DEFINITIONS: ClaudeModelDefinition[] = [
     name: 'Claude Haiku 4.5',
     description: 'Fastest Haiku tier for lightweight tasks',
     supportsImages: true,
+    contextWindow: CLAUDE_CONTEXT_WINDOW,
+    maxOutputTokens: CLAUDE_MAX_OUTPUT_TOKENS_HAIKU,
     aliases: [
       'claude-haiku-4-5-20251001',
       'claude-haiku-4-5',
@@ -131,4 +155,24 @@ export function getClaudeModelDefinition(id: string): ClaudeModelDefinition | un
 
 export function getClaudeModelDisplayName(id: string): string {
   return getClaudeModelDefinition(id)?.name ?? id;
+}
+
+/**
+ * Get the maximum output tokens for a Claude model.
+ * Falls back to Sonnet's limit (16K) if model not found.
+ */
+export function getClaudeMaxOutputTokens(modelId?: string | null): number {
+  if (!modelId) return CLAUDE_MAX_OUTPUT_TOKENS_SONNET;
+  const definition = getClaudeModelDefinition(modelId);
+  return definition?.maxOutputTokens ?? CLAUDE_MAX_OUTPUT_TOKENS_SONNET;
+}
+
+/**
+ * Get the context window size for a Claude model.
+ * All Claude 4.x models have 200K context.
+ */
+export function getClaudeContextWindow(modelId?: string | null): number {
+  if (!modelId) return CLAUDE_CONTEXT_WINDOW;
+  const definition = getClaudeModelDefinition(modelId);
+  return definition?.contextWindow ?? CLAUDE_CONTEXT_WINDOW;
 }
