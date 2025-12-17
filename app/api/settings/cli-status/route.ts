@@ -17,24 +17,60 @@ const execAsync = promisify(exec);
 /**
  * Check Claude Code CLI installation
  */
+/**
+ * Resolve executable name based on platform
+ */
+function getExecutable(baseName: string): string {
+  if (process.platform === 'win32') {
+    return `${baseName}.cmd`;
+  }
+  return baseName;
+}
+
+/**
+ * Try multiple executable variants for cross-platform compatibility
+ */
+async function tryExecutables(baseName: string, args: string = '--version'): Promise<{
+  installed: boolean;
+  version?: string;
+  error?: string;
+}> {
+  const variants = process.platform === 'win32'
+    ? [`${baseName}.cmd`, `${baseName}.exe`, baseName, `npx ${baseName}`]
+    : [baseName, `npx ${baseName}`];
+
+  for (const executable of variants) {
+    try {
+      const { stdout, stderr } = await execAsync(`${executable} ${args}`, {
+        timeout: 10000, // 10 second timeout
+        env: { ...process.env, PATH: process.env.PATH },
+      });
+      const output = (stdout || stderr || '').trim();
+      return {
+        installed: true,
+        version: output || 'installed',
+      };
+    } catch {
+      // Try next variant
+      continue;
+    }
+  }
+
+  return {
+    installed: false,
+    error: `${baseName} CLI not found. Please ensure it is installed globally.`,
+  };
+}
+
+/**
+ * Check Claude Code CLI installation
+ */
 async function checkClaudeCodeCLI(): Promise<{
   installed: boolean;
   version?: string;
   error?: string;
 }> {
-  try {
-    const { stdout } = await execAsync('claude --version');
-    const version = stdout.trim();
-    return {
-      installed: true,
-      version,
-    };
-  } catch (error) {
-    return {
-      installed: false,
-      error: error instanceof Error ? error.message : 'Failed to check CLI',
-    };
-  }
+  return tryExecutables('claude', '--version');
 }
 
 async function checkCodexCLI(): Promise<{
@@ -42,20 +78,7 @@ async function checkCodexCLI(): Promise<{
   version?: string;
   error?: string;
 }> {
-  const executable = process.platform === 'win32' ? 'codex.cmd' : 'codex';
-  try {
-    const { stdout } = await execAsync(`${executable} --version`);
-    const version = stdout.trim();
-    return {
-      installed: true,
-      version: version || 'installed',
-    };
-  } catch (error) {
-    return {
-      installed: false,
-      error: error instanceof Error ? error.message : 'Failed to check Codex CLI',
-    };
-  }
+  return tryExecutables('codex', '--version');
 }
 
 async function checkCursorCLI(): Promise<{
@@ -63,21 +86,7 @@ async function checkCursorCLI(): Promise<{
   version?: string;
   error?: string;
 }> {
-  const executable = process.platform === 'win32' ? 'cursor-agent.cmd' : 'cursor-agent';
-  try {
-    const { stdout, stderr } = await execAsync(`${executable} --version`);
-    const output = `${stdout.trim()} ${stderr.trim()}`.trim();
-    const version = output.length > 0 ? output : 'installed';
-    return {
-      installed: true,
-      version,
-    };
-  } catch (error) {
-    return {
-      installed: false,
-      error: error instanceof Error ? error.message : 'Failed to check Cursor CLI',
-    };
-  }
+  return tryExecutables('cursor-agent', '--version');
 }
 
 async function checkQwenCLI(): Promise<{
@@ -85,20 +94,28 @@ async function checkQwenCLI(): Promise<{
   version?: string;
   error?: string;
 }> {
-  const executable = process.platform === 'win32' ? 'qwen.cmd' : 'qwen';
-  try {
-    const { stdout } = await execAsync(`${executable} --version`);
-    const version = stdout.trim();
-    return {
-      installed: true,
-      version: version || 'installed',
-    };
-  } catch (error) {
-    return {
-      installed: false,
-      error: error instanceof Error ? error.message : 'Failed to check Qwen CLI',
-    };
+  return tryExecutables('qwen', '--version');
+}
+
+async function checkGeminiCLI(): Promise<{
+  installed: boolean;
+  version?: string;
+  error?: string;
+}> {
+  return tryExecutables('gemini', '--version');
+}
+
+async function checkGLMCLI(): Promise<{
+  installed: boolean;
+  version?: string;
+  error?: string;
+}> {
+  // GLM CLI may use 'glm' or 'zai' command
+  const glmResult = await tryExecutables('glm', '--version');
+  if (glmResult.installed) {
+    return glmResult;
   }
+  return tryExecutables('zai', '--version');
 }
 
 /**
@@ -170,7 +187,17 @@ export async function GET() {
       models: QWEN_MODEL_DEFINITIONS.map((model) => model.id),
     };
 
-    const glmStatus = claudeStatus;
+    // Check Gemini CLI
+    const geminiStatus = await checkGeminiCLI();
+    status.gemini = {
+      installed: geminiStatus.installed,
+      version: geminiStatus.version,
+      checking: false,
+      error: geminiStatus.error,
+    };
+
+    // Check GLM CLI (Z.AI) - should have its own detection, not use Claude status
+    const glmStatus = await checkGLMCLI();
     status.glm = {
       installed: glmStatus.installed,
       version: glmStatus.version,

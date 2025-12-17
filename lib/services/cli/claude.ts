@@ -1103,13 +1103,28 @@ export async function executeClaude(
       else if (errorMessage.includes('not authenticated') || errorMessage.includes('authentication')) {
         errorMessage = `Claude Code CLI authentication required.\n\nAuthentication method:\nclaude auth login`;
       }
+      // Detect credential authorization error (Claude Code credential cannot be used for API)
+      else if (errorMessage.includes('credential is only authorized') || errorMessage.includes('cannot be used for other API')) {
+        errorMessage = `Claude Code CLI credential authorization error.\n\nThe Claude Code credential can only be used with Claude Code CLI.\nPlease ensure you are logged in correctly:\n1. Run: claude auth logout\n2. Run: claude auth login\n3. Try again`;
+      }
+      // Detect invalid model error
+      else if (errorMessage.includes('invalid model') || errorMessage.includes('model not found') || errorMessage.includes('unsupported model')) {
+        errorMessage = `Invalid model specified. Please select a different model from the settings.\n\nAvailable models:\n- Claude Opus 4.5\n- Claude Sonnet 4.5\n- Claude Haiku 4.5`;
+      }
       // Permission error
       else if (errorMessage.includes('permission') || errorMessage.includes('EACCES')) {
         errorMessage = `No file access permission. Please check project directory permissions.`;
       }
-      // Token limit exceeded
-      else if (errorMessage.includes('max_tokens')) {
-        errorMessage = `Generation length is too long. Please shorten the prompt or split the request into smaller parts.`;
+      // Token limit exceeded / Context overflow
+      else if (
+        errorMessage.includes('max_tokens') ||
+        errorMessage.includes('context limit') ||
+        errorMessage.includes('exceed context') ||
+        errorMessage.includes('token limit') ||
+        errorMessage.includes('prompt is too long') ||
+        errorMessage.includes('input length')
+      ) {
+        errorMessage = `Context length exceeded. The conversation is too long.\n\nSolutions:\n1. Start a new conversation (create a new project or clear chat history)\n2. Shorten your prompt\n3. Split the request into smaller parts\n\nTip: Long conversations accumulate context. Consider starting fresh for new tasks.`;
       }
       // Generic process exit without details – attempt to surface last stderr lines
       else if (/process exited with code \d+/.test(errorMessage) && stderrBuffer.length > 0) {

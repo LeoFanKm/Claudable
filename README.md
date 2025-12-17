@@ -57,10 +57,10 @@ Claudable supports multiple AI coding agents, giving you the flexibility to choo
 - **Z.AI GLM-4.6** - Zhipu AI's coding agent
 
 ### Claude Code (Recommended)
-**[Claude Code](https://docs.anthropic.com/en/docs/claude-code/setup)** - Anthropic's advanced AI coding agent with Claude Opus 4.1
+**[Claude Code](https://docs.anthropic.com/en/docs/claude-code/setup)** - Anthropic's advanced AI coding agent with Claude Opus 4.5
 - **Features**: Deep codebase awareness, Unix philosophy, direct terminal integration
 - **Context**: Native 200k tokens
-- **Pricing**: Requires Anthropic API key or Claude subscription
+- **Pricing**: Included with Claude Max/Team/Enterprise plans, or via Anthropic API key
 - **Installation**:
   ```bash
   npm install -g @anthropic-ai/claude-code
